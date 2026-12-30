@@ -1,0 +1,52 @@
+name: Create Tulip Bouquet
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install libraries
+        run: pip install -r requirements.txt
+
+      - name: Render bouquet
+        run: python render.py
+
+      - name: Prepare website
+        run: |
+          mkdir public
+          cp bouquet.png public/
+          echo '<html><head><meta name="viewport" content="width=device-width, initial-scale=1"><title>Букет тюльпанов</title></head><body style="margin:0;background:#160d18;display:flex;justify-content:center;align-items:center;min-height:100vh"><img src="bouquet.png" style="max-width:100%;max-height:100vh;object-fit:contain"></body></html>' > public/index.html
+
+      - name: Upload website
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Publish website
+        id: deployment
+        uses: actions/deploy-pages@v4
